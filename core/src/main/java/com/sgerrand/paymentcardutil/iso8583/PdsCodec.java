@@ -39,7 +39,8 @@ final class PdsCodec {
      * @param subfields the parts to read, by PDS tag and then subfield number
      * @return subelement values keyed {@code PDSxxxx}, each followed by its parts keyed {@code
      *     PDSxxxx_SFn}, in the order they appeared
-     * @throws Iso8583Exception if a tag or length is cut short or is not a number
+     * @throws Iso8583Exception if a tag, length or value is cut short, or a length is not a number.
+     *     A tag is taken as it stands, digits or not
      */
     static Map<String, Object> unpack(
             String fieldData, Map<String, Map<String, PdsSubfield>> subfields) {
