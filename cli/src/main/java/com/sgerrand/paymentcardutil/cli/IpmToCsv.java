@@ -145,10 +145,24 @@ final class IpmToCsv implements Callable<Integer>, FileCommand {
         for (String column : columns) {
             Object value = masked.get(column);
             if (value != null) {
-                masked.put(column, Pan.maskDigits(Csv.format(value)));
+                masked.put(column, maskPadded(Csv.format(value)));
             }
         }
         return masked;
+    }
+
+    /**
+     * Masks a card number, leaving any spaces around it as they are.
+     *
+     * <p>A fixed width part such as the one in PDS 0001 pads the number out. Counting the padding
+     * as digits would keep the spaces and hide the last four digits instead.
+     */
+    private static String maskPadded(String text) {
+        String digits = text.strip();
+        int start = text.indexOf(digits);
+        return text.substring(0, start)
+                + Pan.maskDigits(digits)
+                + text.substring(start + digits.length());
     }
 
     @Override

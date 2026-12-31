@@ -92,6 +92,26 @@ class PanColumnsTest {
     }
 
     @Test
+    void paddingIsNotCountedAsPartOfTheCardNumber() {
+        // PDS 0001 holds the card number padded to 19 characters. Masking the
+        // padding along with it would hide the last four digits.
+        Map<String, Object> values =
+                Map.of(
+                        "PDS0001_SF2",
+                        "5555555555554444   ",
+                        "DE2",
+                        "  5555555555554444",
+                        "DE34",
+                        "   ");
+
+        Map<String, ?> masked = IpmToCsv.mask(values, List.of("PDS0001_SF2", "DE2", "DE34"));
+
+        assertEquals("555555******4444   ", masked.get("PDS0001_SF2"));
+        assertEquals("  555555******4444", masked.get("DE2"));
+        assertEquals("   ", masked.get("DE34"));
+    }
+
+    @Test
     void bothSignalsCount() {
         IsoConfig config =
                 IsoConfig.defaults().toBuilder()
