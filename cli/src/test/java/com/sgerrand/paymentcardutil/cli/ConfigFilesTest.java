@@ -128,6 +128,13 @@ class ConfigFilesTest {
     }
 
     @Test
+    void leavingSubfieldsOutKeepsTheBuiltInSplit() throws IOException {
+        IsoConfig config = parse("{\"PDS\": {\"0001\": {}, \"0105\": {\"subfields\": null}}}");
+
+        assertEquals(IsoConfig.defaults().pdsSubfields(), config.pdsSubfields());
+    }
+
+    @Test
     void anEmptyConfigChangesNothing() throws IOException {
         IsoConfig config = parse("{}");
 

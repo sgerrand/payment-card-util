@@ -139,6 +139,12 @@ final class ConfigFiles {
         node.properties()
                 .forEach(
                         tagEntry -> {
+                            // Only an empty "subfields" stops the splitting.
+                            // One left out says nothing, so the built in parts
+                            // stay.
+                            if (!tagEntry.getValue().hasNonNull("subfields")) {
+                                return;
+                            }
                             Map<String, PdsSubfield> parts = new LinkedHashMap<>();
                             tagEntry.getValue()
                                     .path("subfields")
