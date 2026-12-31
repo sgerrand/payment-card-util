@@ -85,21 +85,21 @@ jobs:
 
       # Pinned to a version and a checksum rather than an action, so what runs
       # here is the release that was checked, not whatever the tag points at.
-      # actionlint also runs shellcheck over every run: block, which the runners
+      # arbitre also runs shellcheck over every run: block, which the runners
       # already have installed.
-      - name: Run actionlint
+      - name: Run arbitre
         env:
-          ACTIONLINT_VERSION: 1.7.12
-          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          ARBITRE_VERSION: 3.3.0
+          ARBITRE_SHA256: 56bae65c472f5ab3ce72501dbd3d8fa335a78d7f2148f01c1de57de71f437c76
         run: |
-          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          archive="arbitre_${ARBITRE_VERSION}_linux_amd64.tar.gz"
           curl --silent --show-error --location --fail --output "$archive" \
-            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
-          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict -
-          tar --extract --gzip --file "$archive" actionlint
-          ./actionlint -color
+            "https://github.com/jdx/arbitre/releases/download/v${ARBITRE_VERSION}/${archive}"
+          echo "${ARBITRE_SHA256}  ${archive}" | sha256sum --check --strict -
+          tar --extract --gzip --file "$archive" arbitre
+          ./arbitre --color
 
-      # actionlint only reaches the shell written into run: blocks, not the
+      # arbitre only reaches the shell written into run: blocks, not the
       # scripts those blocks call.
       - name: Run shellcheck over the tools
         run: shellcheck tools/*.sh
