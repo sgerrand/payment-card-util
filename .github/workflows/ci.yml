@@ -54,7 +54,7 @@ jobs:
           # Nothing here pushes, so the token has no reason to stay behind in
           # .git/config where the build it is about to run could read it.
           persist-credentials: false
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -99,6 +99,17 @@ jobs:
           tar --extract --gzip --file "$archive" actionlint
           ./actionlint -color
 
+      # actionlint only reaches the shell written into run: blocks, not the
+      # scripts those blocks call.
+      - name: Run shellcheck over the tools
+        run: shellcheck tools/*.sh
+
+      # The drift report only runs for real when the weekly check fails, which
+      # may not happen for months. This runs it against a stand in for gh, so a
+      # mistake shows up here instead of the one time it matters.
+      - name: Test the drift report
+        run: python3 tools/test_report_drift.py
+
   # Shading is its own build step with its own failure modes, and none of them
   # show up in mvn verify: that tests the classes on the classpath, not the jar
   # people download. One Linux run is enough, the jar being the same everywhere.
@@ -112,7 +123,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version-file: .tool-versions

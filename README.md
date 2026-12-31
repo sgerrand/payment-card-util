@@ -27,7 +27,7 @@ anything in.
 <dependency>
   <groupId>com.sgerrand</groupId>
   <artifactId>payment-card-util</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -138,7 +138,7 @@ along with the `.sha256` file beside it if you want to check the download:
 <!-- x-release-please-start-version -->
 
 ```sh
-java -jar payment-card-util-cli-0.1.2 --help
+java -jar payment-card-util-cli-0.1.3-SNAPSHOT --help
 ```
 
 <!-- x-release-please-end -->
@@ -162,8 +162,8 @@ java -jar cli/target/payment-card-util-cli-*-all.jar --help
 <!-- x-release-please-start-version -->
 
 ```sh
-java -jar payment-card-util-cli-0.1.2 mci-ipm-to-csv clearing.ipm
-java -jar payment-card-util-cli-0.1.2 mci-ipm-encode clearing.ipm \
+java -jar payment-card-util-cli-0.1.3-SNAPSHOT mci-ipm-to-csv clearing.ipm
+java -jar payment-card-util-cli-0.1.3-SNAPSHOT mci-ipm-encode clearing.ipm \
     --in-encoding cp500 --out-encoding latin_1 --out-format VBS
 ```
 
@@ -175,7 +175,7 @@ cardutil uses:
 <!-- x-release-please-start-version -->
 
 ```sh
-java -jar payment-card-util-cli-0.1.2 mci-ipm-to-csv clearing.ipm \
+java -jar payment-card-util-cli-0.1.3-SNAPSHOT mci-ipm-to-csv clearing.ipm \
     --config-file my-layout.json
 ```
 
@@ -329,7 +329,9 @@ and tests that never ran. Read the log before regenerating anything.
 
 It also only holds for a new release. If the newest cardutil is still the one
 the committed files came from, nothing has shipped, and whatever failed will
-fail on pull requests too.
+fail on pull requests too. If the run does not say which cardutil it installed,
+or which one the committed files came from, there is no telling which it was,
+so do not regenerate and commit on the strength of it.
 
 When the files move, the run keeps them as an artifact, so the new output can be
 read without installing anything. A run that was cancelled may not have lasted
