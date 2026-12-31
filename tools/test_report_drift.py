@@ -71,7 +71,7 @@ esac
 OWED = '<!-- assignee: owed -->'
 
 # A run where a new release moved the files and the tests still passed: the
-# plainest failure, and the one the README calls cosmetic.
+# plainest failure, and the one the README calls maybe cosmetic.
 COSMETIC = {
     'RESULT': 'failure',
     'VERSION': '0.8.0',
@@ -200,9 +200,9 @@ class Description(unittest.TestCase):
         self.assertEqual(result.status, 0, result.stderr)
         return result.description
 
-    def test_files_moved_and_tests_passed_is_cosmetic(self):
+    def test_files_moved_and_tests_passed_may_not_be_cosmetic(self):
         text = self.describe()
-        self.assertIn('so that change looks cosmetic', text)
+        self.assertIn('That does not make the change cosmetic', text)
         self.assertIn('has the diff, and the regenerated files attached.', text)
         self.assertIn('Pull requests are unaffected', text)
 
@@ -262,7 +262,7 @@ class Description(unittest.TestCase):
 
     def test_moved_files_and_a_differing_option_get_a_paragraph_each(self):
         text = self.describe(CLI_OPTIONS='failure')
-        self.assertIn('so that change looks cosmetic', text)
+        self.assertIn('That does not make the change cosmetic', text)
         self.assertIn('The command line differs', text)
 
     def test_no_check_failing_points_at_the_log(self):

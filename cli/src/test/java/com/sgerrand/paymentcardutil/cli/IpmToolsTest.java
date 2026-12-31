@@ -123,6 +123,57 @@ class IpmToolsTest {
                 "--unmask-pan writes it in full");
     }
 
+    @Test
+    void aCardNumberSubfieldReadAsANumberIsMasked() throws IOException {
+        // A layout that reads a card number out of private data as an int
+        // hands the CSV a Long, not text. It must be masked all the same.
+        Path withNumber = directory.resolve("numeric-pan.ipm");
+        try (OutputStream out = Files.newOutputStream(withNumber);
+                IpmWriter writer = IpmWriter.blocked(out)) {
+            writer.write(Iso8583Message.builder().mti("1240").pds(158, "5555555555554444").build());
+        }
+        Path config = directory.resolve("numeric-pan.json");
+        Files.writeString(
+                config,
+                """
+                {
+                  "PDS": {"0158": {"subfields": {"1": {
+                    "field_name": "PAN", "field_start": 0, "field_length": 16,
+                    "field_python_type": "int"}}}},
+                  "output_data_elements": ["MTI", "PDS0158_SF1"]
+                }
+                """);
+        Path masked = directory.resolve("numeric-pan-masked.csv");
+        Path plain = directory.resolve("numeric-pan-plain.csv");
+
+        assertEquals(
+                0,
+                run(
+                        "mci-ipm-to-csv",
+                        withNumber.toString(),
+                        "-o",
+                        masked.toString(),
+                        "--config-file",
+                        config.toString()));
+        assertEquals(
+                0,
+                run(
+                        "mci-ipm-to-csv",
+                        withNumber.toString(),
+                        "-o",
+                        plain.toString(),
+                        "--unmask-pan",
+                        "--config-file",
+                        config.toString()));
+
+        String maskedText = Files.readString(masked);
+        assertTrue(maskedText.contains("1240,555555******4444"), maskedText);
+        assertFalse(maskedText.contains("5555555555554444"), "the full number must not be written");
+        assertTrue(
+                Files.readString(plain).contains("1240,5555555555554444"),
+                "--unmask-pan writes it in full");
+    }
+
     /** A layout naming the card number something else and marking it by processor. */
     private Path writeConfigMarkingTheCardNumber() throws IOException {
         Path config = directory.resolve("layout.json");
@@ -295,6 +346,36 @@ class IpmToolsTest {
 
         assertEquals(
                 readMessages(ipmFile, Iso8583Options.defaults(), true),
+                readMessages(rebuilt, Iso8583Options.defaults(), true));
+    }
+
+    @Test
+    void csvToIpmRebuildsAFileWithAHeaderRecord() throws IOException {
+        // A header carries its file id in PDS 0105, which the CSV holds both
+        // packed in DE 48 and split into PDS0105_SF1 to SF4. cardutil 0.7.4
+        // fails on the split columns when building the file back up.
+        Path withHeader = directory.resolve("with-header.ipm");
+        Iso8583Message header =
+                Iso8583Message.builder()
+                        .mti("1644")
+                        .de(24, "697")
+                        .pds(105, "002" + "261116" + "01234567890" + "00001")
+                        .build();
+        try (OutputStream out = Files.newOutputStream(withHeader);
+                IpmWriter writer = IpmWriter.blocked(out)) {
+            writer.write(header);
+            writer.writeAll(MESSAGES);
+        }
+        Path csv = directory.resolve("with-header.csv");
+        Path rebuilt = directory.resolve("with-header-rebuilt.ipm");
+        run("mci-ipm-to-csv", withHeader.toString(), "-o", csv.toString(), "--unmask-pan");
+        assertTrue(
+                Files.readAllLines(csv).get(1).contains(",002,261116,01234567890,00001,"),
+                "the file id is split into its parts");
+        assertEquals(0, run("mci-csv-to-ipm", csv.toString(), "-o", rebuilt.toString()));
+
+        assertEquals(
+                readMessages(withHeader, Iso8583Options.defaults(), true),
                 readMessages(rebuilt, Iso8583Options.defaults(), true));
     }
 

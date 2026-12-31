@@ -1,9 +1,13 @@
 package com.sgerrand.paymentcardutil.iso8583;
 
+import com.sgerrand.paymentcardutil.config.PdsSubfield;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -11,6 +15,9 @@ import java.util.TreeMap;
  *
  * <p>A PDS is a four digit tag, a three digit length, then that many characters of data. Several
  * are packed one after another into a data element such as DE 48.
+ *
+ * <p>Some subelements are split further into fixed position parts, kept as {@code PDSxxxx_SFn}
+ * keys. Those are read only: packing skips them, see {@link #pack}.
  */
 final class PdsCodec {
 
@@ -26,14 +33,18 @@ final class PdsCodec {
     private PdsCodec() {}
 
     /**
-     * Reads the subelements packed into one data element.
+     * Reads the subelements packed into one data element, and the parts of any the layout splits.
      *
      * @param fieldData the data element's text
-     * @return subelement values keyed {@code PDSxxxx}, in the order they appeared
-     * @throws Iso8583Exception if a tag or length is cut short or is not a number
+     * @param subfields the parts to read, by PDS tag and then subfield number
+     * @return subelement values keyed {@code PDSxxxx}, each followed by its parts keyed {@code
+     *     PDSxxxx_SFn}, in the order they appeared
+     * @throws Iso8583Exception if a tag, length or value is cut short, or a length is not a number.
+     *     A tag is taken as it stands, digits or not
      */
-    static Map<String, String> unpack(String fieldData) {
-        Map<String, String> values = new LinkedHashMap<>();
+    static Map<String, Object> unpack(
+            String fieldData, Map<String, Map<String, PdsSubfield>> subfields) {
+        Map<String, Object> values = new LinkedHashMap<>();
         int pointer = 0;
 
         while (pointer < fieldData.length()) {
@@ -62,10 +73,63 @@ final class PdsCodec {
                                 + (fieldData.length() - headerEnd)
                                 + " remain");
             }
-            values.put("PDS" + tag, fieldData.substring(headerEnd, headerEnd + length));
+            String data = fieldData.substring(headerEnd, headerEnd + length);
+            values.put("PDS" + tag, data);
+            Map<String, PdsSubfield> parts = subfields.get(tag);
+            if (parts != null) {
+                unpackSubfields(tag, data, parts, values);
+            }
             pointer = headerEnd + length;
         }
         return values;
+    }
+
+    /**
+     * Copies the configured parts out of one subelement.
+     *
+     * <p>Matches cardutil's {@code _parse_pds_subfields}: a part that runs past the end of the data
+     * is left out rather than cut short, and a number that does not read as one stays text.
+     */
+    private static void unpackSubfields(
+            String tag, String data, Map<String, PdsSubfield> parts, Map<String, Object> values) {
+        for (Map.Entry<String, PdsSubfield> entry : parts.entrySet()) {
+            PdsSubfield part = entry.getValue();
+            // As a long, so a start and length near the int limit cannot wrap
+            // round and pass the check.
+            if ((long) part.start() + part.length() > data.length()) {
+                continue;
+            }
+            String text = data.substring(part.start(), part.end());
+            values.put(PdsSubfield.key(tag, entry.getKey()), subfieldValue(text, part));
+        }
+    }
+
+    private static Object subfieldValue(String text, PdsSubfield part) {
+        try {
+            return switch (part.valueType()) {
+                case LONG -> wholeNumber(text.trim());
+                case DECIMAL -> new BigDecimal(text.trim());
+                case TEXT, DATETIME -> text;
+            };
+        } catch (NumberFormatException e) {
+            // cardutil keeps the text when it does not convert, rather than
+            // failing the whole message over one part.
+            return text;
+        }
+    }
+
+    /**
+     * A whole number of any size, as Python's {@code int} reads one: a {@link Long} when it fits, a
+     * {@link BigInteger} when it does not.
+     */
+    private static Number wholeNumber(String text) {
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            // Either not a number, which BigInteger rejects too, or one with
+            // more digits than a long holds.
+            return new BigInteger(text);
+        }
     }
 
     /**
@@ -75,14 +139,37 @@ final class PdsCodec {
      * <p>Tags are packed in ascending order. A group is closed off once adding the next subelement
      * would take it past {@value #MAX_GROUP_LENGTH} characters.
      *
+     * <p>Subfield keys such as {@code PDS0105_SF1} are skipped when the message also holds the
+     * subelement they were read from, which is what gets written. cardutil 0.7.4 tries to pack them
+     * as subelements too, and fails on every message it read with one, so it cannot write back a
+     * file it has just read.
+     *
      * @return one string per data element needed, or an empty list if the message has no PDS values
+     * @throws Iso8583Exception if the message holds a subfield key without its subelement, since
+     *     the part would otherwise be lost without a word
      */
     static List<String> pack(Map<String, Object> messageValues) {
         Map<String, Object> pdsValues = new TreeMap<>();
         messageValues.forEach(
                 (key, value) -> {
-                    if (key.startsWith("PDS")) {
+                    if (!key.startsWith("PDS")) {
+                        return;
+                    }
+                    Optional<String> parentKey = PdsSubfield.parentKey(key);
+                    if (parentKey.isEmpty()) {
                         pdsValues.put(key, value);
+                        return;
+                    }
+                    String parent = parentKey.get();
+                    if (!messageValues.containsKey(parent)) {
+                        throw new Iso8583Exception(
+                                key
+                                        + " is a part of "
+                                        + parent
+                                        + ", which the message does not hold. Parts are only"
+                                        + " read, never written: set "
+                                        + parent
+                                        + " itself.");
                     }
                 });
         if (pdsValues.isEmpty()) {
