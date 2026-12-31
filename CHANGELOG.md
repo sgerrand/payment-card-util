@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/sgerrand/payment-card-util/compare/payment-card-util-v0.1.2...payment-card-util-v0.1.3) (2026-12-31)
+
+
+### Features
+
+* track cardutil 0.7.4 and its PDS subfields ([#42](https://github.com/sgerrand/payment-card-util/issues/42)) ([e131e1a](https://github.com/sgerrand/payment-card-util/commit/e131e1a593797d33d7a0b0e7072f470540745015))
+
 ## [0.1.2](https://github.com/sgerrand/payment-card-util/compare/payment-card-util-v0.1.1...payment-card-util-v0.1.2) (2026-11-13)
 
 
