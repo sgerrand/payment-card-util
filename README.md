@@ -224,8 +224,10 @@ Everything else matches byte for byte. These do not, and each is deliberate.
   processor, or names it `PAN`. Either is enough: the built-in Mastercard
   layout marks no element by processor, since it comes from cardutil's own
   config, and a layout that does mark one may still name another. A part of a
-  private data subelement counts if it is named `PAN` or `Account Number`, so
-  the `PDS0001_SF2` column is masked too. Only columns that hold nothing but a
+  private data subelement follows the same rule, and `Account Number` counts as
+  a name too, so the `PDS0001_SF2` column is masked. If your config file calls a
+  card number anything else, give it `"field_processor": "PAN"`, or it is
+  written in full. Only columns that hold nothing but a
   card number are masked. PDS 0001 is also packed inside DE 48, and the DE 48
   column is written as it stands, card number included, as it was before
   PDS 0001 was split. Leave DE 48 out of the columns if that matters.

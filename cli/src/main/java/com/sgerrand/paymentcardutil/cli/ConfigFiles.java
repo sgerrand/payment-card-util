@@ -162,7 +162,11 @@ final class ConfigFiles {
                                                                         text(
                                                                                 field,
                                                                                 "field_python_type",
-                                                                                null))));
+                                                                                null)),
+                                                                text(
+                                                                        field,
+                                                                        "field_processor",
+                                                                        null)));
                                             });
                             subfields.put(tagEntry.getKey(), parts);
                         });

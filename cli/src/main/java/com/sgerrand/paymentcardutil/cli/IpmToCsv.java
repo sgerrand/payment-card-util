@@ -99,20 +99,16 @@ final class IpmToCsv implements Callable<Integer>, FileCommand {
      * name alone misses an element a layout marks outright. Taking either means a column has to
      * shake off both to come out unmasked.
      *
-     * <p>Parts of private data subelements have no processor, only a name, so the name is all there
-     * is to go on. cardutil's built in layout calls the card number inside PDS 0001 {@code Account
-     * Number}, so that counts as well as {@code PAN}.
+     * <p>Parts of private data subelements follow the same rule. cardutil's built in layout calls
+     * the card number inside PDS 0001 {@code Account Number}, so that name counts as well as {@code
+     * PAN}. A config file that calls one anything else has to give it the processor.
      */
     static List<String> panColumns(IsoConfig config) {
         List<String> columns = new ArrayList<>();
         config.bitConfig()
                 .forEach(
                         (bit, field) -> {
-                            // Most elements name no processor at all, and an
-                            // immutable list will not even be asked whether it
-                            // holds null.
-                            if ((field.processor() != null
-                                            && PAN_PROCESSORS.contains(field.processor()))
+                            if (isPanProcessor(field.processor())
                                     || PAN_FIELD_NAME.equalsIgnoreCase(field.name())) {
                                 columns.add(Iso8583Message.deKey(bit));
                             }
@@ -122,12 +118,21 @@ final class IpmToCsv implements Callable<Integer>, FileCommand {
                         (tag, parts) ->
                                 parts.forEach(
                                         (number, part) -> {
-                                            if (PAN_SUBFIELD_NAMES.stream()
-                                                    .anyMatch(part.name()::equalsIgnoreCase)) {
+                                            if (isPanProcessor(part.processor())
+                                                    || PAN_SUBFIELD_NAMES.stream()
+                                                            .anyMatch(
+                                                                    part.name()
+                                                                            ::equalsIgnoreCase)) {
                                                 columns.add(PdsSubfield.key(tag, number));
                                             }
                                         }));
         return columns;
+    }
+
+    private static boolean isPanProcessor(String processor) {
+        // Most name no processor at all, and an immutable list will not even
+        // be asked whether it holds null.
+        return processor != null && PAN_PROCESSORS.contains(processor);
     }
 
     /**

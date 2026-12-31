@@ -8,6 +8,7 @@ import com.sgerrand.paymentcardutil.config.FieldType;
 import com.sgerrand.paymentcardutil.config.IsoConfig;
 import com.sgerrand.paymentcardutil.config.PdsSubfield;
 import com.sgerrand.paymentcardutil.config.ValueType;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,23 @@ class PanColumnsTest {
                         .build();
 
         assertEquals(List.of("PDS0158_SF1"), IpmToCsv.panColumns(config));
+    }
+
+    @Test
+    void aSubfieldMarkedByProcessorIsMaskedWhateverItIsCalled() throws IOException {
+        IsoConfig config =
+                ConfigFiles.parse(
+                        """
+                        {"PDS": {"0001": {"subfields": {
+                            "1": {"field_name": "Type", "field_start": 0, "field_length": 2},
+                            "2": {"field_name": "Card used", "field_start": 2, "field_length": 19,
+                                  "field_processor": "PAN"},
+                            "3": {"field_start": 2, "field_length": 9,
+                                  "field_processor": "PAN-PREFIX"}}}}}
+                        """,
+                        IsoConfig.defaults());
+
+        assertEquals(List.of("DE2", "PDS0001_SF2", "PDS0001_SF3"), IpmToCsv.panColumns(config));
     }
 
     @Test

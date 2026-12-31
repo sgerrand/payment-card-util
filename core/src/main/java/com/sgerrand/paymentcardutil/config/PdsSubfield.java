@@ -15,8 +15,12 @@ import java.util.Optional;
  * @param length how many characters the part takes up
  * @param valueType the Java type the text is turned into: {@link ValueType#TEXT}, {@link
  *     ValueType#LONG} or {@link ValueType#DECIMAL}
+ * @param processor {@link FieldProcessors#PAN} or {@link FieldProcessors#PAN_PREFIX} to mark the
+ *     part as holding a card number whatever it is called, or {@code null}. It is only a mark: the
+ *     part is read the same way with or without it. cardutil has no such setting for a part
  */
-public record PdsSubfield(String name, int start, int length, ValueType valueType) {
+public record PdsSubfield(
+        String name, int start, int length, ValueType valueType, String processor) {
 
     /** The text between a subelement's key and its subfield number, as in {@code PDS0105_SF1}. */
     public static final String KEY_MARKER = "_SF";
@@ -33,6 +37,11 @@ public record PdsSubfield(String name, int start, int length, ValueType valueTyp
         if (valueType == ValueType.DATETIME) {
             throw new IllegalArgumentException("A PDS subfield cannot hold a date");
         }
+    }
+
+    /** A part with no processor, which is all cardutil's own config has. */
+    public PdsSubfield(String name, int start, int length, ValueType valueType) {
+        this(name, start, length, valueType, null);
     }
 
     /** A text part. */
